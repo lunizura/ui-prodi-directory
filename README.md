@@ -151,3 +151,5 @@ The page loads its dataset from `data/ui_prodi.js`, so no install or compilation
 ## Lisensi dan Hak Cipta
 
 Dirilis di bawah [Lisensi MIT](LICENSE). Data pendidikan dikompilasi dari publikasi resmi Penerimaan Universitas Indonesia (`penerimaan.ui.ac.id`) dan Kemendikbudristek/BPPP.
+
+> **Unofficial / tidak resmi:** not affiliated with the university or SNPMB. Admissions data © the respective institutions (attributed to source); the MIT licence covers this site's code and original compilation only. Always verify figures on the official portal.

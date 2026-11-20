@@ -10,4 +10,4 @@ We as members, contributors, and leaders pledge to make participation in our com
 - Strictly zero-emoji policy across all repository artifacts.
 
 ## Enforcement
-Instances of unacceptable behavior may be reported to `izuki99999@gmail.com`.
+Instances of unacceptable behavior may be reported to `the maintainers via https://github.com/lunizura/ui-prodi-directory/issues`.

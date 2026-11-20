@@ -12,6 +12,6 @@
 ## Reporting a Vulnerability
 
 If you identify a security issue, sensitive data leak, or dataset integrity vulnerability:
-- Email maintainer: `izuki99999@gmail.com` with subject `[SECURITY] UI Prodi Directory Report`.
+- Email maintainer: `https://github.com/lunizura/ui-prodi-directory/security/advisories/new (private vulnerability reporting)` with subject `[SECURITY] UI Prodi Directory Report`.
 - Include reproduction steps and potential impact assessment.
 - Do not open public issues for zero-day vulnerabilities.

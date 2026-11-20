@@ -444,6 +444,7 @@
       <p id="footer-source">Data dihimpun dari portal resmi <strong>Penerimaan Universitas Indonesia (penerimaan.ui.ac.id)</strong> dan <strong>BPPP Kemendikbudristek</strong>.</p>
       <p class="text-slate-400"><span id="footer-license">Dirilis di bawah Lisensi Terbuka MIT untuk kepentingan calon mahasiswa dan masyarakat luas.</span></p>
     </div>
+        <p class="text-slate-400" style="margin-top:4px">Situs tidak resmi / unofficial — bukan afiliasi universitas atau SNPMB. Data © institusi masing-masing (diatribusikan); lisensi MIT hanya untuk kode. Verifikasi selalu di portal resmi.</p>
   </footer>
 
   <!-- Include Dataset Script -->
@@ -572,6 +573,7 @@
     }
 
     function applyLanguage(lang) {
+      if (lang !== 'id' && lang !== 'en') lang = 'id';  // whitelist: invalid ?lang= must not persist
       currentLang = lang;
       localStorage.setItem('ui_dir_lang', lang);
       const t = I18N[lang];

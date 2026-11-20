@@ -11,6 +11,13 @@ import csv
 import os
 import datetime
 
+def _csv_safe(value):
+    """Neutralise spreadsheet formula injection in exported CSV cells."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", chr(9), chr(13)):
+        return chr(39) + value
+    return value
+
+
 # Root paths
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(SCRIPT_DIR)
@@ -3362,7 +3369,7 @@ def generate_datasets():
                 "website": p["website"],
                 "ukt_rentang": p["ukt_rentang"]
             }
-            writer.writerow(row)
+            writer.writerow({k: _csv_safe(v) for k, v in row.items()})
     print(f"Written: {csv_path}")
 
     # 5. Write metadata.json
