@@ -2,6 +2,9 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
+  <!-- CSP (audit Batch C M3): GitHub Pages cannot set headers, so policy ships as meta.
+       'unsafe-inline' is required by the inline app script/handlers and 'unsafe-eval' by the Tailwind Play JIT compiler; connect/object/base are locked to self/none. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Direktori Program Studi &amp; Akreditasi UI | Universitas Indonesia</title>
   <meta name="description" content="Pusat basis data terbuka dan direktori interaktif seluruh program studi, daya tampung SNBP/SNBT/SIMAK UI, akreditasi nasional dan internasional di Universitas Indonesia.">
@@ -20,7 +23,10 @@
   <meta name="twitter:description" content="Pusat data 85 prodi, daya tampung SNBP/SNBT/SIMAK UI, dan akreditasi internasional di Universitas Indonesia.">
 
   <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind Play CDN pinned to 3.4.17 (audit Batch C M3). No SRI: this CDN sends no
+       CORS headers, so an integrity hash makes browsers block the script. Long-term fix
+       is a vendored/precompiled Tailwind build. -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -445,6 +451,40 @@
 
   <!-- Base Application Logic -->
   <script>
+
+    // --- Security helpers (audit Batch C M2): dataset fields are untrusted input.
+    // Every dataset value interpolated into innerHTML goes through escapeHtml();
+    // outbound links through safeUrl() (https-only) and colours through safeColor().
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+    function safeUrl(value, fallback = '#') {
+      try {
+        const url = new URL(String(value ?? ''));
+        return url.protocol === 'https:' ? url.href : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    function safeColor(value, fallback = '#0284c7') {
+      const color = String(value ?? '').trim();
+      return /^#[0-9a-fA-F]{3,8}$/.test(color) || /^[a-zA-Z]{3,20}$/.test(color) ? color : fallback;
+    }
+
+    // Card/row clicks use data-prodi-id + delegation instead of interpolating
+    // dataset IDs into inline onclick attributes (audit Batch C M2).
+    document.addEventListener('click', (event) => {
+      const copyBtn = event.target.closest('[data-copy-id]');
+      if (copyBtn) {
+        if (typeof copyProdiLink === 'function') copyProdiLink(copyBtn.getAttribute('data-copy-id'));
+        return;
+      }
+      if (event.target.closest('a')) return;
+      const el = event.target.closest('[data-prodi-id]');
+      if (el && typeof openProdiModal === 'function') openProdiModal(el.getAttribute('data-prodi-id'));
+    });
     let currentLang = localStorage.getItem('ui_dir_lang') || 'id';
     let currentView = 'grid';
     let prodiData = window.UI_PRODI_DATA || [];
@@ -590,7 +630,7 @@
       const select = document.getElementById('filter-fakultas');
       const faculties = Object.values(facultyMap).sort((a,b) => a.singkatan.localeCompare(b.singkatan));
       select.innerHTML = '<option value="ALL">Semua Fakultas (' + faculties.length + ' Unit)</option>' +
-        faculties.map(f => `<option value="${f.singkatan}">${f.singkatan} - ${f.nama}</option>`).join('');
+        faculties.map(f => `<option value="${escapeHtml(f.singkatan)}">${escapeHtml(f.singkatan)} - ${escapeHtml(f.nama)}</option>`).join('');
     }
 
     function setViewMode(mode) {
@@ -672,36 +712,36 @@
         const rumpunClass = 'badge-' + item.rumpun.toLowerCase();
         
         const intlPills = (item.akreditasi_internasional || []).map(a => 
-          `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold badge-internasional">${a}</span>`
+          `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold badge-internasional">${escapeHtml(a)}</span>`
         ).join(' ');
 
         return `
-          <div onclick="openProdiModal('${item.id}')" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-amber-300 transition cursor-pointer flex flex-col justify-between group space-y-3">
+          <div data-prodi-id="${escapeHtml(item.id)}" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-amber-300 transition cursor-pointer flex flex-col justify-between group space-y-3">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-1 flex-wrap">
                 <div class="flex items-center space-x-1.5">
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${jenjangClass}">${item.jenjang}</span>
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${item.fakultas_singkatan}</span>
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium ${rumpunClass}">${item.rumpun}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${escapeHtml(jenjangClass)}">${escapeHtml(item.jenjang)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(item.fakultas_singkatan)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium ${escapeHtml(rumpunClass)}">${escapeHtml(item.rumpun)}</span>
                 </div>
-                <span class="text-[11px] font-mono text-slate-400">#${item.kode}</span>
+                <span class="text-[11px] font-mono text-slate-400">#${escapeHtml(item.kode)}</span>
               </div>
               <h3 class="text-base font-extrabold text-slate-900 group-hover:text-amber-600 transition leading-snug">
-                ${title}
+                ${escapeHtml(title)}
               </h3>
-              <p class="text-xs text-slate-500 line-clamp-1">${item.fakultas}</p>
+              <p class="text-xs text-slate-500 line-clamp-1">${escapeHtml(item.fakultas)}</p>
             </div>
 
             <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
               <div class="flex items-center justify-between">
                 <span class="text-slate-500 text-[11px]">Daya Tampung:</span>
-                <span class="font-bold text-slate-800">${item.daya_tampung} kursi</span>
+                <span class="font-bold text-slate-800">${escapeHtml(item.daya_tampung)} kursi</span>
               </div>
               <div class="flex items-center justify-between flex-wrap gap-1">
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-unggul">${item.akreditasi}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-unggul">${escapeHtml(item.akreditasi)}</span>
                 <div class="flex items-center space-x-1">${intlPills}</div>
               </div>
-              <p class="text-[11px] text-slate-400 truncate">${item.lokasi}</p>
+              <p class="text-[11px] text-slate-400 truncate">${escapeHtml(item.lokasi)}</p>
             </div>
           </div>
         `;
@@ -716,30 +756,30 @@
         const jenjangClass = item.jenjang === 'S1' ? 'badge-s1' : (item.jenjang.startsWith('D') ? 'badge-vokasi' : 'badge-pasca');
         const rumpunClass = 'badge-' + item.rumpun.toLowerCase();
         const intlBadge = (item.akreditasi_internasional || []).length > 0 
-          ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold badge-internasional">${item.akreditasi_internasional.join(', ')}</span>`
+          ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold badge-internasional">${escapeHtml(item.akreditasi_internasional.join(', '))}</span>`
           : '<span class="text-slate-400">-</span>';
 
         return `
-          <tr class="hover:bg-slate-50/80 transition cursor-pointer" onclick="openProdiModal('${item.id}')">
+          <tr class="hover:bg-slate-50/80 transition cursor-pointer" data-prodi-id="${escapeHtml(item.id)}">
             <td class="p-3.5 text-center text-slate-400">${idx + 1}</td>
             <td class="p-3.5">
-              <span class="font-bold text-slate-900">${title}</span>
-              <span class="block text-[11px] text-slate-400 font-mono">Kode: ${item.kode}</span>
+              <span class="font-bold text-slate-900">${escapeHtml(title)}</span>
+              <span class="block text-[11px] text-slate-400 font-mono">Kode: ${escapeHtml(item.kode)}</span>
             </td>
             <td class="p-3.5">
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${jenjangClass}">${item.jenjang}</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${escapeHtml(jenjangClass)}">${escapeHtml(item.jenjang)}</span>
             </td>
-            <td class="p-3.5 text-slate-700">${item.fakultas_singkatan}</td>
+            <td class="p-3.5 text-slate-700">${escapeHtml(item.fakultas_singkatan)}</td>
             <td class="p-3.5">
-              <span class="px-2 py-0.5 rounded text-[11px] font-medium ${rumpunClass}">${item.rumpun}</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-medium ${escapeHtml(rumpunClass)}">${escapeHtml(item.rumpun)}</span>
             </td>
-            <td class="p-3.5 text-right font-bold text-slate-800">${item.daya_tampung}</td>
+            <td class="p-3.5 text-right font-bold text-slate-800">${escapeHtml(item.daya_tampung)}</td>
             <td class="p-3.5 text-center">
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-unggul">${item.akreditasi}</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-unggul">${escapeHtml(item.akreditasi)}</span>
             </td>
             <td class="p-3.5 text-center">${intlBadge}</td>
             <td class="p-3.5 text-center">
-              <button onclick="event.stopPropagation(); openProdiModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-xs transition">
+              <button data-prodi-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-xs transition">
                 Detail
               </button>
             </td>
@@ -793,10 +833,10 @@
       const intlContainer = document.getElementById('modal-intl-container');
       if (item.akreditasi_internasional && item.akreditasi_internasional.length > 0) {
         intlContainer.innerHTML = item.akreditasi_internasional.map(a => 
-          `<span class="px-2 py-0.5 rounded text-[11px] font-bold badge-internasional">Terakreditasi ${a}</span>`
+          `<span class="px-2 py-0.5 rounded text-[11px] font-bold badge-internasional">Terakreditasi ${escapeHtml(a)}</span>`
         ).join('');
       } else {
-        intlContainer.innerHTML = `<span class="px-2 py-0.5 rounded text-[11px] font-medium badge-unggul">Terakreditasi Nasional ${item.akreditasi}</span>`;
+        intlContainer.innerHTML = `<span class="px-2 py-0.5 rounded text-[11px] font-medium badge-unggul">Terakreditasi Nasional ${escapeHtml(item.akreditasi)}</span>`;
       }
 
       // Quotas
@@ -815,7 +855,7 @@
       focusList.innerHTML = focusArr.map(f => 
         `<li class="flex items-start space-x-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
            <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-           <span class="text-slate-700 leading-snug">${f}</span>
+           <span class="text-slate-700 leading-snug">${escapeHtml(f)}</span>
          </li>`
       ).join('');
 
@@ -824,7 +864,7 @@
       const careerArr = (item.karir && (isEn ? item.karir.en : item.karir.id)) || [];
       careerTags.innerHTML = careerArr.map(c => 
         `<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-xs font-medium">
-           ${c}
+           ${escapeHtml(c)}
          </span>`
       ).join('');
 
@@ -834,7 +874,7 @@
       // Website Link
       const webLink = document.getElementById('modal-link-web');
       if (item.website) {
-        webLink.href = item.website;
+        webLink.href = safeUrl(item.website);
         webLink.style.display = 'inline-flex';
       } else {
         webLink.style.display = 'none';
