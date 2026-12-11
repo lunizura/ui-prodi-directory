@@ -135,6 +135,19 @@ ui-prodi-directory/
 
 ---
 
+## Run it
+
+No build step — it's a static site. Clone the repo and serve the folder over HTTP:
+
+```bash
+git clone https://github.com/lunizura/ui-prodi-directory.git
+cd ui-prodi-directory
+python -m http.server 8000
+# then open http://localhost:8000
+```
+
+The page loads its dataset from `data/ui_prodi.js`, so no install or compilation is needed. To rebuild the dataset, run `python scripts/build_ui_dataset.py`.
+
 ## Lisensi dan Hak Cipta
 
 Dirilis di bawah [Lisensi MIT](LICENSE). Data pendidikan dikompilasi dari publikasi resmi Penerimaan Universitas Indonesia (`penerimaan.ui.ac.id`) dan Kemendikbudristek/BPPP.
